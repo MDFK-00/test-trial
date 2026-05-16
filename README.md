@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Sleek Quiz Engine</title>
+<title>Sleek Quiz Engine FIXED</title>
 
 <style>
 * {
@@ -15,13 +15,10 @@ body {
     margin: 0;
     background: radial-gradient(circle at top, #1a1a1f, #0a0a0c);
     color: #eaeaea;
-
-    /* FIX: allow scrolling */
     min-height: 100vh;
-    overflow-x: hidden;
 }
 
-/* LAYOUT WRAPPER (IMPORTANT FIX) */
+/* LAYOUT */
 .wrapper {
     display: flex;
     min-height: 100vh;
@@ -34,10 +31,6 @@ body {
     background: rgba(20,20,25,0.9);
     border-right: 1px solid #2a2a2a;
     padding: 15px;
-    display: flex;
-    flex-direction: column;
-
-    /* IMPORTANT: allow scroll inside sidebar */
     overflow-y: auto;
     height: 100vh;
     position: sticky;
@@ -74,16 +67,13 @@ body {
     cursor: pointer;
 }
 
-/* MAIN AREA */
+/* MAIN */
 .main {
     flex: 1;
-
-    /* IMPORTANT FIX: allow vertical scrolling */
-    min-height: 100vh;
-    overflow-y: auto;
-
     display: flex;
     flex-direction: column;
+    min-height: 100vh;
+    overflow-y: auto;
 }
 
 .topbar {
@@ -91,15 +81,13 @@ body {
     border-bottom: 1px solid #2a2a2a;
     background: rgba(20,20,25,0.6);
     backdrop-filter: blur(10px);
-    position: sticky;
-    top: 0;
 }
 
 .content {
     flex: 1;
     display: flex;
     justify-content: center;
-    align-items: flex-start; /* IMPORTANT FIX */
+    align-items: flex-start;
     padding: 30px;
 }
 
@@ -110,7 +98,6 @@ body {
     border: 1px solid #333;
     border-radius: 16px;
     padding: 25px;
-    box-shadow: 0 0 25px rgba(0,0,0,0.4);
 }
 
 /* QUESTION */
@@ -138,20 +125,8 @@ input {
     padding: 10px;
     border-radius: 10px;
     background: #1b1b1b;
+    border: 1px solid #333;
     color: white;
-    border: 1px solid #333;
-}
-
-/* HUD */
-.hud {
-    position: fixed;
-    top: 10px;
-    right: 10px;
-    background: rgba(20,20,25,0.85);
-    border: 1px solid #333;
-    padding: 10px 14px;
-    border-radius: 12px;
-    font-size: 13px;
 }
 
 /* FLASH */
@@ -170,24 +145,37 @@ input {
 .flash-red { animation: red 0.4s; }
 .flash-green { animation: green 0.4s; }
 
+/* ANSWER DISPLAY */
 .correct-answer {
     margin-top: 10px;
     padding: 10px;
+    border-radius: 10px;
     background: rgba(0,255,0,0.08);
     border: 1px solid rgba(0,255,0,0.3);
-    border-radius: 10px;
-    font-size: 13px;
     color: #9cff9c;
+    font-size: 13px;
 }
 
 .wrong-answer {
     margin-top: 10px;
     padding: 10px;
+    border-radius: 10px;
     background: rgba(255,0,0,0.08);
     border: 1px solid rgba(255,0,0,0.3);
-    border-radius: 10px;
-    font-size: 13px;
     color: #ff9c9c;
+    font-size: 13px;
+}
+
+/* HUD */
+.hud {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    background: rgba(20,20,25,0.85);
+    border: 1px solid #333;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
 }
 
 </style>
@@ -195,9 +183,7 @@ input {
 
 <body>
 
-<div class="hud" id="hud">
-Score: 0 | Mistakes: 0 | Progress: 0%
-</div>
+<div class="hud" id="hud">Score: 0 | Mistakes: 0 | Progress: 0%</div>
 
 <div class="wrapper">
 
@@ -231,7 +217,9 @@ let i = 0;
 
 let score = 0;
 let wrong = 0;
-let lastCorrect = null;
+
+/* 🔥 FIX: stores ONLY last answered question result */
+let prevAnswer = null;
 
 /* LOAD */
 function load() {
@@ -264,7 +252,7 @@ function render() {
         div.className = "quiz-item";
 
         const title = document.createElement("span");
-        title.innerText = q.title;
+        title.innerText = q.title || "Untitled";
         title.onclick = () => start(idx);
 
         const del = document.createElement("button");
@@ -292,7 +280,10 @@ document.getElementById("upload").onchange = e => {
     reader.onload = ev => {
         const quiz = JSON.parse(ev.target.result);
 
-        if (!quiz.questions) return alert("Invalid quiz");
+        if (!quiz.questions || !Array.isArray(quiz.questions)) {
+            alert("Invalid quiz format");
+            return;
+        }
 
         quizzes.push(quiz);
         save();
@@ -310,18 +301,21 @@ function start(idx) {
     i = 0;
     score = 0;
     wrong = 0;
-    lastCorrect = null;
+    prevAnswer = null; // reset fix
+
     show();
 }
 
 /* NORMALIZE */
-function norm(x){ return String(x).toLowerCase().trim(); }
+function norm(x){
+    return String(x).toLowerCase().trim();
+}
 
 /* FLASH */
 function flash(type){
-    const c = document.getElementById("card");
-    c.classList.add(type);
-    setTimeout(()=>c.classList.remove(type),400);
+    const card = document.getElementById("card");
+    card.classList.add(type);
+    setTimeout(() => card.classList.remove(type), 400);
 }
 
 /* SHOW */
@@ -367,11 +361,11 @@ function show(){
         `;
     }
 
-    /* SHOW CORRECT ANSWER AFTER WRONG */
-    if(lastCorrect !== null){
+    /* ✅ FIX: show ONLY previous answer, not current question */
+    if(prevAnswer !== null){
         html += `
-            <div class="${lastCorrect ? 'correct-answer' : 'wrong-answer'}">
-                Correct Answer: <b>${q.answer}</b>
+            <div class="${prevAnswer.correct ? 'correct-answer' : 'wrong-answer'}">
+                Correct Answer: <b>${prevAnswer.answer}</b>
             </div>
         `;
     }
@@ -384,13 +378,17 @@ function show(){
 function answer(val){
     const q = current.questions[i];
 
-    const correct = typeof q.answer === "string"
+    const isCorrect = typeof q.answer === "string"
         ? norm(val) === norm(q.answer)
         : val === q.answer;
 
-    lastCorrect = correct;
+    /* store result for PREVIOUS question only */
+    prevAnswer = {
+        correct: isCorrect,
+        answer: q.answer
+    };
 
-    if(correct){
+    if(isCorrect){
         score++;
         flash("flash-green");
     } else {
@@ -401,7 +399,7 @@ function answer(val){
     setTimeout(()=>{
         i++;
         show();
-    },300);
+    }, 300);
 }
 
 /* CLEAR */
