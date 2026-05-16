@@ -13,24 +13,35 @@
 
 body {
     margin: 0;
-    height: 100vh;
-    display: flex;
     background: radial-gradient(circle at top, #1a1a1f, #0a0a0c);
     color: #eaeaea;
-    overflow: hidden;
+
+    /* FIX: allow scrolling */
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* LAYOUT WRAPPER (IMPORTANT FIX) */
+.wrapper {
+    display: flex;
+    min-height: 100vh;
 }
 
 /* SIDEBAR */
 .sidebar {
     width: 280px;
     min-width: 280px;
-    background: rgba(20,20,25,0.85);
-    backdrop-filter: blur(12px);
+    background: rgba(20,20,25,0.9);
     border-right: 1px solid #2a2a2a;
     padding: 15px;
     display: flex;
     flex-direction: column;
+
+    /* IMPORTANT: allow scroll inside sidebar */
     overflow-y: auto;
+    height: 100vh;
+    position: sticky;
+    top: 0;
 }
 
 .title {
@@ -63,12 +74,16 @@ body {
     cursor: pointer;
 }
 
-/* MAIN */
+/* MAIN AREA */
 .main {
     flex: 1;
+
+    /* IMPORTANT FIX: allow vertical scrolling */
+    min-height: 100vh;
+    overflow-y: auto;
+
     display: flex;
     flex-direction: column;
-    min-width: 0;
 }
 
 .topbar {
@@ -76,27 +91,26 @@ body {
     border-bottom: 1px solid #2a2a2a;
     background: rgba(20,20,25,0.6);
     backdrop-filter: blur(10px);
-    font-size: 14px;
-    color: #bbb;
+    position: sticky;
+    top: 0;
 }
 
 .content {
     flex: 1;
     display: flex;
     justify-content: center;
-    align-items: center;
-    padding: 20px;
+    align-items: flex-start; /* IMPORTANT FIX */
+    padding: 30px;
 }
 
 /* CARD */
 .card {
-    width: min(720px, 92%);
+    width: min(750px, 95%);
     background: rgba(30,30,40,0.7);
     border: 1px solid #333;
     border-radius: 16px;
     padding: 25px;
     box-shadow: 0 0 25px rgba(0,0,0,0.4);
-    transition: 0.2s;
 }
 
 /* QUESTION */
@@ -112,7 +126,6 @@ body {
     margin: 8px 0;
     border-radius: 10px;
     cursor: pointer;
-    transition: 0.15s;
 }
 
 .option:hover {
@@ -120,13 +133,13 @@ body {
 }
 
 /* INPUT */
-input.answer-box {
+input {
     width: 100%;
     padding: 10px;
     border-radius: 10px;
     background: #1b1b1b;
-    border: 1px solid #333;
     color: white;
+    border: 1px solid #333;
 }
 
 /* HUD */
@@ -139,24 +152,43 @@ input.answer-box {
     padding: 10px 14px;
     border-radius: 12px;
     font-size: 13px;
-    color: #ddd;
 }
 
 /* FLASH */
-@keyframes flashRed {
+@keyframes red {
     0% { background: transparent; }
     40% { background: rgba(255,0,0,0.25); }
     100% { background: transparent; }
 }
 
-@keyframes flashGreen {
+@keyframes green {
     0% { background: transparent; }
     40% { background: rgba(0,255,0,0.25); }
     100% { background: transparent; }
 }
 
-.flash-red { animation: flashRed 0.4s; }
-.flash-green { animation: flashGreen 0.4s; }
+.flash-red { animation: red 0.4s; }
+.flash-green { animation: green 0.4s; }
+
+.correct-answer {
+    margin-top: 10px;
+    padding: 10px;
+    background: rgba(0,255,0,0.08);
+    border: 1px solid rgba(0,255,0,0.3);
+    border-radius: 10px;
+    font-size: 13px;
+    color: #9cff9c;
+}
+
+.wrong-answer {
+    margin-top: 10px;
+    padding: 10px;
+    background: rgba(255,0,0,0.08);
+    border: 1px solid rgba(255,0,0,0.3);
+    border-radius: 10px;
+    font-size: 13px;
+    color: #ff9c9c;
+}
 
 </style>
 </head>
@@ -167,14 +199,14 @@ input.answer-box {
 Score: 0 | Mistakes: 0 | Progress: 0%
 </div>
 
+<div class="wrapper">
+
 <!-- SIDEBAR -->
 <div class="sidebar">
     <div class="title">📁 Quiz Library</div>
-
     <div id="quizList"></div>
 
     <input type="file" id="upload" accept=".json"/>
-
     <button class="danger-btn" onclick="clearAll()">🗑 Clear All</button>
 </div>
 
@@ -184,9 +216,11 @@ Score: 0 | Mistakes: 0 | Progress: 0%
 
     <div class="content">
         <div class="card" id="card">
-            <h2>Upload or select a quiz</h2>
+            <h2>Select or upload a quiz</h2>
         </div>
     </div>
+</div>
+
 </div>
 
 <script>
@@ -197,14 +231,11 @@ let i = 0;
 
 let score = 0;
 let wrong = 0;
+let lastCorrect = null;
 
 /* LOAD */
 function load() {
-    try {
-        quizzes = JSON.parse(localStorage.getItem("quizzes")) || [];
-    } catch {
-        quizzes = [];
-    }
+    quizzes = JSON.parse(localStorage.getItem("quizzes")) || [];
     render();
 }
 load();
@@ -223,7 +254,7 @@ function hud() {
         `Score: ${score} | Mistakes: ${wrong} | Progress: ${progress}%`;
 }
 
-/* RENDER LIST */
+/* RENDER */
 function render() {
     const list = document.getElementById("quizList");
     list.innerHTML = "";
@@ -233,7 +264,7 @@ function render() {
         div.className = "quiz-item";
 
         const title = document.createElement("span");
-        title.innerText = q.title || "Untitled";
+        title.innerText = q.title;
         title.onclick = () => start(idx);
 
         const del = document.createElement("button");
@@ -243,14 +274,13 @@ function render() {
         del.style.color = "#ff5c5c";
         del.onclick = (e) => {
             e.stopPropagation();
-            quizzes.splice(idx, 1);
+            quizzes.splice(idx,1);
             save();
             render();
         };
 
         div.appendChild(title);
         div.appendChild(del);
-
         list.appendChild(div);
     });
 }
@@ -260,23 +290,15 @@ document.getElementById("upload").onchange = e => {
     const reader = new FileReader();
 
     reader.onload = ev => {
-        try {
-            const quiz = JSON.parse(ev.target.result);
+        const quiz = JSON.parse(ev.target.result);
 
-            if (!quiz.questions || !Array.isArray(quiz.questions)) {
-                alert("Invalid quiz format");
-                return;
-            }
+        if (!quiz.questions) return alert("Invalid quiz");
 
-            quizzes.push(quiz);
-            save();
-            render();
+        quizzes.push(quiz);
+        save();
+        render();
 
-            start(quizzes.length - 1);
-
-        } catch {
-            alert("Invalid JSON");
-        }
+        start(quizzes.length - 1);
     };
 
     reader.readAsText(e.target.files[0]);
@@ -284,45 +306,36 @@ document.getElementById("upload").onchange = e => {
 
 /* START */
 function start(idx) {
-    const qz = quizzes[idx];
-
-    if (!qz || !Array.isArray(qz.questions)) {
-        alert("Broken quiz");
-        return;
-    }
-
-    current = qz;
+    current = quizzes[idx];
     i = 0;
     score = 0;
     wrong = 0;
-
+    lastCorrect = null;
     show();
 }
 
 /* NORMALIZE */
-function norm(x) {
-    return String(x).toLowerCase().trim();
-}
+function norm(x){ return String(x).toLowerCase().trim(); }
 
 /* FLASH */
-function flash(type) {
-    const card = document.getElementById("card");
-    card.classList.add(type);
-    setTimeout(() => card.classList.remove(type), 400);
+function flash(type){
+    const c = document.getElementById("card");
+    c.classList.add(type);
+    setTimeout(()=>c.classList.remove(type),400);
 }
 
 /* SHOW */
-function show() {
+function show(){
     const card = document.getElementById("card");
 
-    if (!current) {
+    if(!current){
         card.innerHTML = "<h2>Select a quiz</h2>";
         return;
     }
 
     const q = current.questions[i];
 
-    if (!q) {
+    if(!q){
         card.innerHTML = `
             <h2>Finished 🎉</h2>
             <p>Score: ${score}</p>
@@ -334,23 +347,32 @@ function show() {
 
     let html = `<div class="question">Q${i+1}: ${q.question}</div>`;
 
-    if (q.type === "mcq") {
-        q.choices.forEach(c => {
+    if(q.type === "mcq"){
+        q.choices.forEach(c=>{
             html += `<div class="option" onclick="answer('${c}')">${c}</div>`;
         });
     }
 
-    if (q.type === "tf") {
+    if(q.type === "tf"){
         html += `
             <div class="option" onclick="answer(true)">True</div>
             <div class="option" onclick="answer(false)">False</div>
         `;
     }
 
-    if (q.type === "id") {
+    if(q.type === "id"){
         html += `
-            <input class="answer-box" id="ans"/>
+            <input id="ans"/>
             <div class="option" onclick="answer(document.getElementById('ans').value)">Submit</div>
+        `;
+    }
+
+    /* SHOW CORRECT ANSWER AFTER WRONG */
+    if(lastCorrect !== null){
+        html += `
+            <div class="${lastCorrect ? 'correct-answer' : 'wrong-answer'}">
+                Correct Answer: <b>${q.answer}</b>
+            </div>
         `;
     }
 
@@ -359,14 +381,16 @@ function show() {
 }
 
 /* ANSWER */
-function answer(val) {
+function answer(val){
     const q = current.questions[i];
 
-    let correct = typeof q.answer === "string"
+    const correct = typeof q.answer === "string"
         ? norm(val) === norm(q.answer)
         : val === q.answer;
 
-    if (correct) {
+    lastCorrect = correct;
+
+    if(correct){
         score++;
         flash("flash-green");
     } else {
@@ -374,12 +398,14 @@ function answer(val) {
         flash("flash-red");
     }
 
-    i++;
-    show();
+    setTimeout(()=>{
+        i++;
+        show();
+    },300);
 }
 
 /* CLEAR */
-function clearAll() {
+function clearAll(){
     quizzes = [];
     current = null;
     localStorage.removeItem("quizzes");
