@@ -1,53 +1,86 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Quiz Engine FIXED</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sleek Quiz Engine</title>
 
 <style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
 body {
     margin: 0;
-    font-family: Arial;
-    display: flex;
     height: 100vh;
-    background: #0d0d10;
-    color: white;
+    display: flex;
+    background: radial-gradient(circle at top, #1a1a1f, #0a0a0c);
+    color: #eaeaea;
+    overflow: hidden;
 }
 
 /* SIDEBAR */
-#sidebar {
-    width: 260px;
-    background: #15151a;
-    padding: 10px;
+.sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: rgba(20,20,25,0.85);
+    backdrop-filter: blur(12px);
+    border-right: 1px solid #2a2a2a;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
-    border-right: 1px solid #222;
 }
 
-.quiz {
+.title {
+    font-size: 13px;
+    color: #aaa;
+    margin-bottom: 10px;
+}
+
+.quiz-item {
     padding: 10px;
-    margin: 5px 0;
-    background: #222;
+    margin: 6px 0;
+    background: #1c1c22;
+    border-radius: 8px;
     cursor: pointer;
-    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
 }
 
-.quiz:hover { background: #333; }
+.quiz-item:hover {
+    background: #2a2a33;
+}
+
+.danger-btn {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    background: #ff3b3b;
+    color: white;
+    cursor: pointer;
+}
 
 /* MAIN */
-#main {
+.main {
     flex: 1;
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
-#top {
-    padding: 10px;
-    background: #15151a;
-    border-bottom: 1px solid #222;
+.topbar {
+    padding: 15px;
+    border-bottom: 1px solid #2a2a2a;
+    background: rgba(20,20,25,0.6);
+    backdrop-filter: blur(10px);
+    font-size: 14px;
+    color: #bbb;
 }
 
-#card {
+.content {
     flex: 1;
     display: flex;
     justify-content: center;
@@ -55,47 +88,105 @@ body {
     padding: 20px;
 }
 
-.box {
-    width: 600px;
-    background: #1c1c22;
-    padding: 20px;
-    border-radius: 10px;
+/* CARD */
+.card {
+    width: min(720px, 92%);
+    background: rgba(30,30,40,0.7);
+    border: 1px solid #333;
+    border-radius: 16px;
+    padding: 25px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.4);
+    transition: 0.2s;
+}
+
+/* QUESTION */
+.question {
+    font-size: 18px;
+    margin-bottom: 18px;
 }
 
 /* OPTIONS */
-.opt {
+.option {
+    background: #222;
     padding: 10px;
-    margin: 6px 0;
-    background: #2a2a33;
-    border-radius: 6px;
+    margin: 8px 0;
+    border-radius: 10px;
     cursor: pointer;
+    transition: 0.15s;
 }
 
-.opt:hover {
-    background: #3a3a44;
+.option:hover {
+    background: #333;
+}
+
+/* INPUT */
+input.answer-box {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    background: #1b1b1b;
+    border: 1px solid #333;
+    color: white;
+}
+
+/* HUD */
+.hud {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    background: rgba(20,20,25,0.85);
+    border: 1px solid #333;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    color: #ddd;
 }
 
 /* FLASH */
-.flash-red { background: rgba(255,0,0,0.25); }
-.flash-green { background: rgba(0,255,0,0.25); }
+@keyframes flashRed {
+    0% { background: transparent; }
+    40% { background: rgba(255,0,0,0.25); }
+    100% { background: transparent; }
+}
+
+@keyframes flashGreen {
+    0% { background: transparent; }
+    40% { background: rgba(0,255,0,0.25); }
+    100% { background: transparent; }
+}
+
+.flash-red { animation: flashRed 0.4s; }
+.flash-green { animation: flashGreen 0.4s; }
 
 </style>
 </head>
 
 <body>
 
-<div id="sidebar">
-    <h3>Quizzes</h3>
-    <input type="file" id="file">
-
-    <div id="list"></div>
-
-    <button onclick="clearAll()">Clear All</button>
+<div class="hud" id="hud">
+Score: 0 | Mistakes: 0 | Progress: 0%
 </div>
 
-<div id="main">
-    <div id="top">Quiz Engine (Debug Mode ON)</div>
-    <div id="card"><div class="box">Upload a quiz JSON</div></div>
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="title">📁 Quiz Library</div>
+
+    <div id="quizList"></div>
+
+    <input type="file" id="upload" accept=".json"/>
+
+    <button class="danger-btn" onclick="clearAll()">🗑 Clear All</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="topbar">Sleek Quiz Engine</div>
+
+    <div class="content">
+        <div class="card" id="card">
+            <h2>Upload or select a quiz</h2>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -103,6 +194,7 @@ body {
 let quizzes = [];
 let current = null;
 let i = 0;
+
 let score = 0;
 let wrong = 0;
 
@@ -122,34 +214,57 @@ function save() {
     localStorage.setItem("quizzes", JSON.stringify(quizzes));
 }
 
+/* HUD */
+function hud() {
+    const total = current ? current.questions.length : 0;
+    const progress = total ? Math.round((i / total) * 100) : 0;
+
+    document.getElementById("hud").innerText =
+        `Score: ${score} | Mistakes: ${wrong} | Progress: ${progress}%`;
+}
+
 /* RENDER LIST */
 function render() {
-    const list = document.getElementById("list");
+    const list = document.getElementById("quizList");
     list.innerHTML = "";
 
-    quizzes.forEach((q, index) => {
+    quizzes.forEach((q, idx) => {
         const div = document.createElement("div");
-        div.className = "quiz";
-        div.innerText = q.title || "Untitled";
+        div.className = "quiz-item";
 
-        div.onclick = () => start(index);
+        const title = document.createElement("span");
+        title.innerText = q.title || "Untitled";
+        title.onclick = () => start(idx);
+
+        const del = document.createElement("button");
+        del.innerText = "✖";
+        del.style.background = "transparent";
+        del.style.border = "none";
+        del.style.color = "#ff5c5c";
+        del.onclick = (e) => {
+            e.stopPropagation();
+            quizzes.splice(idx, 1);
+            save();
+            render();
+        };
+
+        div.appendChild(title);
+        div.appendChild(del);
 
         list.appendChild(div);
     });
 }
 
-/* FILE UPLOAD */
-document.getElementById("file").onchange = e => {
+/* UPLOAD */
+document.getElementById("upload").onchange = e => {
     const reader = new FileReader();
 
     reader.onload = ev => {
         try {
             const quiz = JSON.parse(ev.target.result);
 
-            console.log("Loaded quiz:", quiz);
-
-            if (!quiz.questions) {
-                alert("Invalid quiz (no questions)");
+            if (!quiz.questions || !Array.isArray(quiz.questions)) {
+                alert("Invalid quiz format");
                 return;
             }
 
@@ -159,33 +274,49 @@ document.getElementById("file").onchange = e => {
 
             start(quizzes.length - 1);
 
-        } catch (err) {
-            alert("Invalid JSON file");
-            console.error(err);
+        } catch {
+            alert("Invalid JSON");
         }
     };
 
     reader.readAsText(e.target.files[0]);
 };
 
-/* START QUIZ */
-function start(index) {
-    current = quizzes[index];
+/* START */
+function start(idx) {
+    const qz = quizzes[idx];
+
+    if (!qz || !Array.isArray(qz.questions)) {
+        alert("Broken quiz");
+        return;
+    }
+
+    current = qz;
     i = 0;
     score = 0;
     wrong = 0;
 
-    console.log("Starting quiz:", current);
-
     show();
 }
 
-/* SHOW QUESTION (SAFE RENDER) */
+/* NORMALIZE */
+function norm(x) {
+    return String(x).toLowerCase().trim();
+}
+
+/* FLASH */
+function flash(type) {
+    const card = document.getElementById("card");
+    card.classList.add(type);
+    setTimeout(() => card.classList.remove(type), 400);
+}
+
+/* SHOW */
 function show() {
     const card = document.getElementById("card");
 
     if (!current) {
-        card.innerHTML = "<div class='box'>No quiz selected</div>";
+        card.innerHTML = "<h2>Select a quiz</h2>";
         return;
     }
 
@@ -193,72 +324,58 @@ function show() {
 
     if (!q) {
         card.innerHTML = `
-            <div class="box">
-                <h2>Done</h2>
-                <p>Score: ${score}</p>
-                <p>Wrong: ${wrong}</p>
-            </div>
+            <h2>Finished 🎉</h2>
+            <p>Score: ${score}</p>
+            <p>Mistakes: ${wrong}</p>
         `;
+        hud();
         return;
     }
 
-    let html = `<div class="box">
-        <h3>Q${i+1}: ${q.question}</h3>
-    `;
+    let html = `<div class="question">Q${i+1}: ${q.question}</div>`;
 
     if (q.type === "mcq") {
-        q.choices.forEach(choice => {
-            html += `<div class="opt" onclick="answer('${choice}')">${choice}</div>`;
+        q.choices.forEach(c => {
+            html += `<div class="option" onclick="answer('${c}')">${c}</div>`;
         });
     }
 
     if (q.type === "tf") {
         html += `
-            <div class="opt" onclick="answer(true)">True</div>
-            <div class="opt" onclick="answer(false)">False</div>
+            <div class="option" onclick="answer(true)">True</div>
+            <div class="option" onclick="answer(false)">False</div>
         `;
     }
 
     if (q.type === "id") {
         html += `
-            <input id="input" placeholder="answer"/>
-            <button onclick="answer(document.getElementById('input').value)">Submit</button>
+            <input class="answer-box" id="ans"/>
+            <div class="option" onclick="answer(document.getElementById('ans').value)">Submit</div>
         `;
     }
 
-    html += `</div>`;
     card.innerHTML = html;
+    hud();
 }
 
 /* ANSWER */
 function answer(val) {
     const q = current.questions[i];
 
-    console.log("Answer:", val, "Correct:", q.answer);
-
-    let correct = false;
-
-    if (typeof q.answer === "string") {
-        correct = String(val).toLowerCase().trim() === q.answer.toLowerCase().trim();
-    } else {
-        correct = val === q.answer;
-    }
-
-    const box = document.querySelector(".box");
+    let correct = typeof q.answer === "string"
+        ? norm(val) === norm(q.answer)
+        : val === q.answer;
 
     if (correct) {
         score++;
-        box.classList.add("flash-green");
+        flash("flash-green");
     } else {
         wrong++;
-        box.classList.add("flash-red");
+        flash("flash-red");
     }
 
-    setTimeout(() => {
-        box.classList.remove("flash-green", "flash-red");
-        i++;
-        show();
-    }, 300);
+    i++;
+    show();
 }
 
 /* CLEAR */
